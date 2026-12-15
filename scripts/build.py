@@ -153,7 +153,7 @@ def crossref_query(issn, date_filter, since):
         "filter": f"{date_filter}:{since}",
         "sort": "published",
         "order": "desc",
-        "rows": 300,
+        "rows": 1000,
         "select": "DOI,title,author,abstract,published-online,published-print,published,created,type,volume,issue",
     }
     mailto = os.environ.get("CROSSREF_MAILTO")
@@ -238,7 +238,34 @@ def fetch_rss(journal):
 
 
 def fetch(journal):
-    return fetch_crossref(journal) if journal.get("crossref") else fetch_rss(journal)
+    merged, errors = {}, []
+    if journal.get("url"):
+        try:
+            for p in fetch_rss(journal):
+                merged[p["id"]] = p
+        except Exception as exc:
+            errors.append(f"RSS {exc}")
+    if journal.get("crossref"):
+        try:
+            for c in fetch_crossref(journal):
+                p = merged.get(c["id"])
+                if p is None:
+                    merged[c["id"]] = c
+                    continue
+                for key in ("volume", "issue", "issue_date", "published"):
+                    if not p.get(key) and c.get(key):
+                        p[key] = c[key]
+                if len(c["abstract"]) > len(p["abstract"]):
+                    p["abstract"] = c["abstract"]
+                if not p["authors"]:
+                    p["authors"] = c["authors"]
+        except Exception as exc:
+            errors.append(f"Crossref {exc}")
+    if not merged:
+        raise RuntimeError(", ".join(errors) or "설정 없음")
+    for e in errors:
+        print(f"  [일부 실패] {journal['short']}: {e}")
+    return list(merged.values())
 
 
 def kst_day(iso):
