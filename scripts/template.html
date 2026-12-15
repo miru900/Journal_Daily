@@ -4,38 +4,83 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Journal digest</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="180x180" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
 <style>
 :root{
   --bg:#f7f7f5;--surface:#ffffff;--text:#1c1c1a;--muted:#6b6b66;--faint:#9a9a94;
   --line:rgba(0,0,0,.09);--accent:#2563c9;--accent-bg:rgba(37,99,201,.10);
   --hot:#b5530c;--hot-bg:rgba(214,110,30,.13);--new:#0f7a4f;--new-bg:rgba(15,122,79,.12);
-  --danger:#b42318;
+  --danger:#b42318;--heat:37,99,201;
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#141414;--surface:#1d1d1c;--text:#ececea;--muted:#a3a39d;--faint:#77776f;
   --line:rgba(255,255,255,.09);--accent:#7aa7f0;--accent-bg:rgba(122,167,240,.14);
   --hot:#f0a35c;--hot-bg:rgba(240,163,92,.14);--new:#5fd3a0;--new-bg:rgba(95,211,160,.13);
-  --danger:#f2867d;
+  --danger:#f2867d;--heat:122,167,240;
 }}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);
   font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif}
 .wrap{max-width:900px;margin:0 auto;padding:28px 16px 60px}
-header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 h1{font-size:22px;font-weight:600;margin:0;letter-spacing:-.01em}
+.hright{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .updated{color:var(--muted);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;color:var(--muted);font:inherit;font-size:13.5px;padding:6px 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent-bg);color:var(--accent);font-weight:600}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:12px}
 .tab{border:0;background:none;color:var(--muted);font:inherit;font-size:14px;padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tab[aria-selected=true]{color:var(--text);border-bottom-color:var(--text);font-weight:600}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .chip{border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:12.5px;padding:3px 10px;border-radius:999px;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--accent-bg);color:var(--accent);border-color:transparent}
+.chip.act{background:none;border-style:dashed;color:var(--muted)}
+.chip.act:hover{color:var(--text);border-color:var(--faint)}
+.frow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.flabel{font-size:12.5px;color:var(--faint);margin-right:2px}
+.fchip{border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:12.5px;padding:3px 10px;border-radius:6px;cursor:pointer}
+.fchip[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.fchip .c{opacity:.65;margin-left:4px;font-variant-numeric:tabular-nums}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:0 7px;border-radius:5px}
+.badge.theory{color:var(--accent);background:var(--accent-bg)}
+.badge.experiment{color:var(--muted);background:var(--line)}
+.badge.both{color:var(--accent);background:var(--accent-bg)}
+.badge.news{color:var(--faint);border:1px solid var(--line)}
 .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .controls input[type=search]{flex:1 1 220px;min-width:0;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:14px}
 .controls select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:14px}
 .toggle{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer;user-select:none}
 .summary{color:var(--muted);font-size:13px;margin:6px 0 14px}
+.cal{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 14px 10px;margin-bottom:16px}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calhead strong{font-size:16px;font-weight:600}
+.calhead button{border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:14px;width:32px;height:32px;border-radius:8px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:12px;color:var(--faint);text-align:center;padding-bottom:4px}
+.dow.sun{color:var(--danger)}
+.day{position:relative;min-height:66px;border-radius:8px;border:1px solid transparent;padding:5px 6px;text-align:left;font:inherit;color:var(--text);background:none;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between}
+.day.out{visibility:hidden}
+.day .n{font-size:12.5px;color:var(--muted)}
+.day.today .n{color:var(--accent);font-weight:700}
+.day .cnt{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.day .h{font-size:11.5px;color:var(--hot);font-weight:600}
+.day[disabled]{cursor:default}
+.day[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.calnote{font-size:12px;color:var(--faint);margin-top:8px}
+.isl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:2px 0}
+.iss{font-size:10.5px;line-height:1.35;font-weight:600;color:var(--new);background:var(--new-bg);padding:0 5px;border-radius:4px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.iss.more{color:var(--muted);background:var(--line)}
+.issdot{display:none;position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--new)}
+.calnote .iss{font-size:11px}
+#issrow{margin:0 0 10px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:28px;height:28px;flex:none}
 .list{display:flex;flex-direction:column;gap:10px}
+.dayhead{font-size:14px;font-weight:600;margin:4px 0 2px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .card.hot{border-left:3px solid var(--hot)}
 .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:4px}
@@ -54,24 +99,44 @@ mark{background:var(--hot-bg);color:inherit;padding:0 1px;border-radius:2px}
 .empty{color:var(--muted);text-align:center;padding:40px 0}
 footer{margin-top:28px;font-size:12.5px;color:var(--faint)}
 footer .fail{color:var(--danger)}
-@media (max-width:560px){.wrap{padding:20px 14px 48px}h1{font-size:20px}}
+@media (max-width:560px){
+  .wrap{padding:20px 14px 48px}h1{font-size:20px}
+  .isl{display:none}.issdot{display:block}
+  .day{min-height:50px;padding:4px}.day .cnt{font-size:12.5px}.day .u{display:none}.day .h{font-size:10.5px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tab{white-space:nowrap}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Journal digest</h1>
-    <span class="updated" id="updated"></span>
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563c9"/><rect x="17" y="12" width="30" height="40" rx="4" fill="#fff"/><rect x="22" y="20" width="20" height="3" rx="1.5" fill="#2563c9"/><rect x="22" y="27" width="20" height="3" rx="1.5" fill="#9db8e8"/><rect x="22" y="34" width="13" height="3" rx="1.5" fill="#9db8e8"/><circle cx="45" cy="46" r="9" fill="#f08a3c" stroke="#fff" stroke-width="3"/></svg>
+      <h1>Journal digest</h1>
+    </div>
+    <div class="hright">
+      <span class="updated" id="updated"></span>
+      <div class="seg" role="group" aria-label="보기">
+        <button id="vList" aria-pressed="true">목록</button>
+        <button id="vCal" aria-pressed="false">달력</button>
+      </div>
+    </div>
   </header>
   <nav class="tabs" id="tabs" role="tablist"></nav>
   <div class="chips" id="chips"></div>
+  <div class="frow" id="frow"></div>
   <div class="controls">
     <input type="search" id="q" placeholder="제목, 저자, 초록 검색">
     <select id="period" aria-label="기간">
-      <option value="2">새로 들어온 것 (2일)</option>
+      <option value="2">최근 2일</option>
       <option value="7" selected>최근 7일</option>
       <option value="30">최근 30일</option>
-      <option value="0">전체</option>
+      <option value="0">기간 전체</option>
+    </select>
+    <select id="kind" aria-label="유형">
+      <option value="all">이론·실험 전체</option>
+      <option value="theory">이론·계산만</option>
+      <option value="experiment">실험·기타만</option>
     </select>
     <select id="sort" aria-label="정렬">
       <option value="date">최신순</option>
@@ -79,6 +144,8 @@ footer .fail{color:var(--danger)}
     </select>
     <label class="toggle"><input type="checkbox" id="hotOnly"> 관심 논문만</label>
   </div>
+  <section class="cal" id="cal" hidden></section>
+  <div class="frow" id="issrow" hidden></div>
   <div class="summary" id="summary"></div>
   <div class="list" id="list"></div>
   <footer id="footer"></footer>
@@ -91,22 +158,69 @@ const store = {
   get(k, d){ try { const v = localStorage.getItem('jd:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v){ try { localStorage.setItem('jd:' + k, JSON.stringify(v)); } catch {} }
 };
+const DAY = 864e5, KST = 9 * 36e5;
+const now = new Date(D.updated_iso);
+const kstKey = d => new Date(d.getTime() + KST).toISOString().slice(0, 10);
+const when = p => new Date(p.published || p.first_seen);
+const keyOf = p => kstKey(when(p));
+const todayKey = kstKey(now);
 const S = {
+  view: store.get('view', 'list'),
   group: store.get('group', '전체'),
   off: new Set(store.get('off', [])),
   q: '',
   period: store.get('period', '7'),
   sort: store.get('sort', 'date'),
-  hotOnly: store.get('hotOnly', false)
+  hotOnly: store.get('hotOnly', false),
+  fsel: new Set(store.get('fsel', []).filter(f => D.fields.includes(f))),
+  kind: store.get('kind', 'all'),
+  month: todayKey.slice(0, 7),
+  day: null,
+  issue: null
 };
-const now = new Date(D.updated_iso);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kwRe = D.keywords.length ? new RegExp('\\b(' + D.keywords.map(k => k.trim().split(/[\s-]+/).map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s-]+')).join('|') + ')s?\\b', 'gi') : null;
-const hl = s => { const e = esc(s); return kwRe ? e.replace(kwRe, '<mark>$&</mark>') : e; };
-const day = 864e5;
-const when = p => new Date(p.published || p.first_seen);
-const fmt = d => `${d.getMonth() + 1}월 ${d.getDate()}일`;
+const GREEK = {alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',varepsilon:'ε',zeta:'ζ',eta:'η',theta:'θ',kappa:'κ',lambda:'λ',mu:'μ',nu:'ν',xi:'ξ',pi:'π',rho:'ρ',sigma:'σ',tau:'τ',phi:'φ',varphi:'φ',chi:'χ',psi:'ψ',omega:'ω',
+  Gamma:'Γ',Delta:'Δ',Theta:'Θ',Lambda:'Λ',Xi:'Ξ',Pi:'Π',Sigma:'Σ',Phi:'Φ',Psi:'Ψ',Omega:'Ω',hbar:'ℏ',times:'×',pm:'±',sim:'~',approx:'≈',le:'≤',leq:'≤',ge:'≥',geq:'≥',infty:'∞',rightarrow:'→',to:'→',leftrightarrow:'↔',circ:'°',prime:'′',cdot:'·',ell:'ℓ',partial:'∂'};
+const tex = s => s.replace(/\$([^$]+)\$/g, (m, t) => t
+  .replace(/\\(?:mathrm|text|mathit|mathbf|rm|bf|it)\s*\{([^{}]*)\}/g, '$1')
+  .replace(/\\([A-Za-z]+)/g, (x, n) => GREEK[n] ?? '')
+  .replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>').replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>')
+  .replace(/_([A-Za-z0-9])/g, '<sub>$1</sub>').replace(/\^([A-Za-z0-9+\-])/g, '<sup>$1</sup>')
+  .replace(/[{}]/g, ''));
+const hl = s => { const e = tex(esc(s)); return kwRe ? e.replace(kwRe, '<mark>$&</mark>') : e; };
+const fmtKey = k => { const [y, m, d] = k.split('-').map(Number); const w = '일월화수목금토'[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]; return `${m}월 ${d}일 (${w})`; };
 
+const KIND = {theory: ['theory', 'both'], experiment: ['experiment', 'both', 'unknown']};
+const KLABEL = {theory: '이론', experiment: '실험', both: '이론+실험', news: '뉴스·논평'};
+function pre(){
+  const q = S.q.trim().toLowerCase();
+  return D.papers.filter(p =>
+    (S.group === '전체' || p.group === S.group) &&
+    !S.off.has(p.journal) &&
+    (!S.hotOnly || p.score > 0) &&
+    (S.kind === 'all' || KIND[S.kind].includes(p.kind)) &&
+    (!q || (p.title + ' ' + p.authors.join(' ') + ' ' + p.abstract).toLowerCase().includes(q))
+  );
+}
+function base(){
+  const ps = pre();
+  return S.fsel.size ? ps.filter(p => p.fields.some(f => S.fsel.has(f))) : ps;
+}
+function sorted(ps){
+  return S.sort === 'score' ? ps.sort((a, b) => b.score - a.score || when(b) - when(a)) : ps.sort((a, b) => when(b) - when(a));
+}
+function card(p){
+  const isNew = now - new Date(p.first_seen) <= 1.5 * DAY;
+  const au = p.authors.length > 4 ? p.authors.slice(0, 3).join(', ') + ' 외 ' + (p.authors.length - 3) + '명' : p.authors.join(', ');
+  return `<article class="card${p.score > 0 ? ' hot' : ''}">
+    <div class="meta"><span class="jr">${esc(p.journal)}</span><span>${fmtKey(keyOf(p))}</span>${p.volume && p.issue ? `<span>${esc(p.volume)}(${esc(p.issue)})</span>` : ''}${isNew ? '<span class="badge new">NEW</span>' : ''}${KLABEL[p.kind] ? `<span class="badge ${p.kind}">${KLABEL[p.kind]}</span>` : ''}</div>
+    <a class="title" href="${esc(p.link)}" target="_blank" rel="noopener">${hl(p.title)}</a>
+    ${au ? `<div class="authors">${esc(au)}</div>` : ''}
+    ${p.matches.length || p.fields.length ? `<div class="kws">${p.fields.map(f => `<span class="tag">${esc(f)}</span>`).join('')}${p.matches.map(k => `<span class="kw">${esc(k)}</span>`).join('')}</div>` : ''}
+    ${p.abstract ? `<details><summary>초록</summary><p>${hl(p.abstract)}</p></details>` : ''}
+  </article>`;
+}
 function tabs(){
   const groups = ['전체', ...D.groups];
   $('tabs').innerHTML = groups.map(g => `<button class="tab" role="tab" aria-selected="${g === S.group}" data-g="${esc(g)}">${esc(g)}</button>`).join('');
@@ -114,39 +228,111 @@ function tabs(){
 }
 function chips(){
   const js = D.journals.filter(j => S.group === '전체' || j.group === S.group);
-  $('chips').innerHTML = js.map(j => `<button class="chip" aria-pressed="${!S.off.has(j.short)}" title="${esc(j.name)}" data-j="${esc(j.short)}">${esc(j.short)}</button>`).join('');
-  $('chips').querySelectorAll('.chip').forEach(b => b.onclick = () => {
+  $('chips').innerHTML = '<button class="chip act" id="allOn">모두 켜기</button><button class="chip act" id="allOff">모두 끄기</button>' +
+    js.map(j => `<button class="chip" aria-pressed="${!S.off.has(j.short)}" title="${esc(j.name)}" data-j="${esc(j.short)}">${esc(j.short)}</button>`).join('');
+  $('chips').querySelectorAll('.chip[data-j]').forEach(b => b.onclick = () => {
     const j = b.dataset.j; S.off.has(j) ? S.off.delete(j) : S.off.add(j);
     store.set('off', [...S.off]); chips(); render();
   });
+  const setAll = on => { js.forEach(j => on ? S.off.delete(j.short) : S.off.add(j.short)); store.set('off', [...S.off]); chips(); render(); };
+  $('allOn').onclick = () => setAll(true);
+  $('allOff').onclick = () => setAll(false);
+}
+function fieldRow(){
+  if (!D.fields.length) { $('frow').hidden = true; return; }
+  const ps = pre();
+  const cnt = f => ps.filter(p => p.fields.includes(f)).length;
+  $('frow').innerHTML = '<span class="flabel">분야</span>' +
+    D.fields.map(f => `<button class="fchip" aria-pressed="${S.fsel.has(f)}" data-f="${esc(f)}">${esc(f)}<span class="c">${cnt(f)}</span></button>`).join('') +
+    (S.fsel.size ? '<button class="chip act" id="fclear">분야 해제</button>' : '');
+  $('frow').querySelectorAll('.fchip').forEach(b => b.onclick = () => {
+    const f = b.dataset.f; S.fsel.has(f) ? S.fsel.delete(f) : S.fsel.add(f);
+    store.set('fsel', [...S.fsel]); render();
+  });
+  if (S.fsel.size) $('fclear').onclick = () => { S.fsel.clear(); store.set('fsel', []); render(); };
+}
+function renderList(){
+  const days = +S.period;
+  const ps = sorted(base().filter(p => !days || now - when(p) <= days * DAY));
+  const hot = ps.filter(p => p.score > 0).length;
+  $('summary').textContent = `${ps.length}편 · 관심 논문 ${hot}편 · 출판일 기준`;
+  $('list').innerHTML = ps.length ? ps.map(card).join('') : '<div class="empty">조건에 맞는 논문이 없어요.</div>';
+}
+const issKey = x => `${x.journal}|${x.volume}|${x.issue}`;
+function renderCal(){
+  const ps = base();
+  const byDay = {}, issByDay = {};
+  for (const p of ps) (byDay[keyOf(p)] ||= []).push(p);
+  for (const x of D.issues) {
+    const j = D.journals.find(j => j.short === x.journal);
+    if (!j || S.off.has(x.journal) || (S.group !== '전체' && j.group !== S.group)) continue;
+    (issByDay[x.date] ||= []).push(x);
+  }
+  const [y, m] = S.month.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1)), nDays = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const lead = first.getUTCDay();
+  const mk = d => `${S.month}-${String(d).padStart(2, '0')}`;
+  if (!S.day || !S.day.startsWith(S.month)) {
+    const ks = Object.keys(byDay).filter(k => k.startsWith(S.month)).sort();
+    S.day = ks.length ? ks[ks.length - 1] : null;
+  }
+  const maxN = Math.max(1, ...Object.entries(byDay).filter(([k]) => k.startsWith(S.month)).map(([, v]) => v.length));
+  let cells = '일월화수목금토'.split('').map((w, i) => `<div class="dow${i ? '' : ' sun'}">${w}</div>`).join('');
+  for (let i = 0; i < lead; i++) cells += '<div class="day out"></div>';
+  for (let d = 1; d <= nDays; d++) {
+    const k = mk(d), list = byDay[k] || [], n = list.length, h = list.filter(p => p.score > 0).length;
+    const iss = issByDay[k] || [];
+    const a = n ? 0.08 + 0.32 * (n / maxN) : 0;
+    const issHtml = iss.length ? `<span class="isl">${iss.slice(0, 2).map(x => `<span class="iss">${esc(x.journal)} ${esc(x.volume)}(${esc(x.issue)})</span>`).join('')}${iss.length > 2 ? `<span class="iss more">+${iss.length - 2}</span>` : ''}</span><span class="issdot" aria-hidden="true"></span>` : '';
+    cells += `<button class="day${k === todayKey ? ' today' : ''}" data-k="${k}" ${n || iss.length ? '' : 'disabled'} aria-pressed="${k === S.day}" style="${n ? `background:rgba(var(--heat),${a.toFixed(2)})` : ''}" aria-label="${fmtKey(k)} ${n}편${iss.length ? ', 이슈 ' + iss.length + '개' : ''}">
+      <span class="n">${d}</span>${issHtml}${n ? `<span><span class="cnt">${n}<span class="u">편</span></span>${h ? `<br><span class="h">관심 ${h}</span>` : ''}</span>` : ''}</button>`;
+  }
+  $('cal').innerHTML = `<div class="calhead"><button id="prev" aria-label="이전 달">‹</button><strong>${y}년 ${m}월</strong><button id="next" aria-label="다음 달">›</button></div>
+    <div class="grid">${cells}</div><div class="calnote">출판일 기준 · 색이 진할수록 논문이 많은 날 · <span class="iss">저널 권(호)</span> 표시는 그날 나온 이슈 · 최근 60일치만 보관</div>`;
+  $('prev').onclick = () => shiftMonth(-1);
+  $('next').onclick = () => shiftMonth(1);
+  $('cal').querySelectorAll('.day[data-k]').forEach(b => b.onclick = () => { S.day = b.dataset.k; S.issue = null; renderCal(); });
+  const dayIss = S.day ? issByDay[S.day] || [] : [];
+  if (S.issue && !dayIss.some(x => issKey(x) === S.issue)) S.issue = null;
+  $('issrow').hidden = !dayIss.length;
+  $('issrow').innerHTML = dayIss.length ? '<span class="flabel">이 날 나온 이슈</span>' +
+    dayIss.map(x => `<button class="fchip" aria-pressed="${issKey(x) === S.issue}" data-i="${esc(issKey(x))}">${esc(x.journal)} ${esc(x.volume)}권 ${esc(x.issue)}호<span class="c">${x.count}</span></button>`).join('') +
+    (S.issue ? '<button class="chip act" id="iclear">이 날 전체 보기</button>' : '') : '';
+  $('issrow').querySelectorAll('.fchip').forEach(b => b.onclick = () => { S.issue = S.issue === b.dataset.i ? null : b.dataset.i; renderCal(); });
+  if (S.issue) $('iclear').onclick = () => { S.issue = null; renderCal(); };
+  let sel, head;
+  if (S.issue) {
+    const [j, v, i] = S.issue.split('|');
+    sel = ps.filter(p => p.journal === j && String(p.volume) === v && String(p.issue) === i).sort((a, b) => a.title.localeCompare(b.title));
+    head = `${j} ${v}권 ${i}호 · ${sel.length}편`;
+  } else {
+    sel = S.day ? sorted(byDay[S.day] || []) : [];
+    head = S.day ? `${fmtKey(S.day)} · ${sel.length}편` : '이 달에는 논문이 없어요.';
+  }
+  const hot = sel.filter(p => p.score > 0).length;
+  $('summary').textContent = S.day ? `${head} · 관심 논문 ${hot}편` : head;
+  $('list').innerHTML = sel.map(card).join('');
+}
+function shiftMonth(dm){
+  const [y, m] = S.month.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + dm, 1));
+  S.month = d.toISOString().slice(0, 7); S.day = null; renderCal();
 }
 function render(){
-  const q = S.q.trim().toLowerCase();
-  const days = +S.period;
-  let ps = D.papers.filter(p =>
-    (S.group === '전체' || p.group === S.group) &&
-    !S.off.has(p.journal) &&
-    (!S.hotOnly || p.score > 0) &&
-    (!days || now - new Date(p.first_seen) <= days * day) &&
-    (!q || (p.title + ' ' + p.authors.join(' ') + ' ' + p.abstract).toLowerCase().includes(q))
-  );
-  if (S.sort === 'score') ps.sort((a, b) => b.score - a.score || when(b) - when(a));
-  const hot = ps.filter(p => p.score > 0).length;
-  $('summary').textContent = `${ps.length}편 · 관심 논문 ${hot}편`;
-  $('list').innerHTML = ps.length ? ps.map(p => {
-    const isNew = now - new Date(p.first_seen) <= 1.5 * day;
-    const au = p.authors.length > 4 ? p.authors.slice(0, 3).join(', ') + ' 외 ' + (p.authors.length - 3) + '명' : p.authors.join(', ');
-    return `<article class="card${p.score > 0 ? ' hot' : ''}">
-      <div class="meta"><span class="jr">${esc(p.journal)}</span><span>${fmt(when(p))}</span>${isNew ? '<span class="badge new">NEW</span>' : ''}</div>
-      <a class="title" href="${esc(p.link)}" target="_blank" rel="noopener">${hl(p.title)}</a>
-      ${au ? `<div class="authors">${esc(au)}</div>` : ''}
-      ${p.matches.length ? `<div class="kws">${p.matches.map(k => `<span class="kw">${esc(k)}</span>`).join('')}</div>` : ''}
-      ${p.abstract ? `<details><summary>초록</summary><p>${hl(p.abstract)}</p></details>` : ''}
-    </article>`;
-  }).join('') : '<div class="empty">조건에 맞는 논문이 없어요.</div>';
+  const cal = S.view === 'cal';
+  $('vList').setAttribute('aria-pressed', !cal); $('vCal').setAttribute('aria-pressed', cal);
+  $('cal').hidden = !cal; $('period').hidden = cal;
+  if (!cal) $('issrow').hidden = true;
+  fieldRow();
+  cal ? renderCal() : renderList();
 }
 $('updated').textContent = `업데이트 ${D.updated}`;
 $('period').value = S.period; $('sort').value = S.sort; $('hotOnly').checked = S.hotOnly;
+if (!KIND[S.kind]) S.kind = 'all';
+$('kind').value = S.kind;
+$('kind').onchange = e => { S.kind = e.target.value; store.set('kind', S.kind); render(); };
+$('vList').onclick = () => { S.view = 'list'; store.set('view', 'list'); render(); };
+$('vCal').onclick = () => { S.view = 'cal'; store.set('view', 'cal'); render(); };
 $('q').oninput = e => { S.q = e.target.value; render(); };
 $('period').onchange = e => { S.period = e.target.value; store.set('period', S.period); render(); };
 $('sort').onchange = e => { S.sort = e.target.value; store.set('sort', S.sort); render(); };

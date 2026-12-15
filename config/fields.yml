@@ -1,0 +1,171 @@
+# 분야 분류
+# 제목이나 초록에 아래 단어가 하나라도 있으면 그 분야로 분류돼요. 한 논문이 여러 분야에 들어갈 수 있어요.
+# 띄어쓰기와 하이픈은 같은 걸로 보고, 대소문자는 구분하지 않아요.
+
+fields:
+  - name: 전자구조
+    keywords:
+      - electronic structure
+      - density functional
+      - DFT
+      - TDDFT
+      - coupled cluster
+      - CCSD
+      - configuration interaction
+      - CASSCF
+      - CASPT2
+      - NEVPT2
+      - multireference
+      - DMRG
+      - Hartree-Fock
+      - quantum chemistry
+      - quantum chemical
+      - ab initio
+      - first-principles
+      - basis set
+      - exchange-correlation
+      - GW approximation
+      - Bethe-Salpeter
+      - broken symmetry
+
+  - name: 양자컴퓨터
+    keywords:
+      - quantum computer
+      - quantum computing
+      - quantum computation
+      - quantum algorithm
+      - qubit
+      - quantum circuit
+      - variational quantum eigensolver
+      - VQE
+      - quantum phase estimation
+      - fault-tolerant
+      - quantum error correction
+      - quantum advantage
+      - NISQ
+      - Hamiltonian simulation
+      - block encoding
+      - QSVT
+      - quantum processor
+
+  - name: 양자 동역학
+    keywords:
+      - quantum dynamics
+      - nonadiabatic
+      - non-adiabatic
+      - conical intersection
+      - wavepacket
+      - wave packet
+      - MCTDH
+      - vibronic
+      - surface hopping
+      - Ehrenfest
+      - open quantum system
+      - Lindblad
+      - quantum master equation
+      - hierarchical equations of motion
+      - HEOM
+      - exact factorization
+      - real-time propagation
+
+  - name: 분자동역학
+    keywords:
+      - molecular dynamics
+      - MD simulation
+      - force field
+      - enhanced sampling
+      - metadynamics
+      - umbrella sampling
+      - free energy perturbation
+      - coarse-grained
+      - Monte Carlo
+      - path integral
+      - AIMD
+      - replica exchange
+      - Langevin
+
+  - name: 머신러닝
+    keywords:
+      - machine learning
+      - machine-learned
+      - neural network
+      - deep learning
+      - graph neural network
+      - transformer
+      - generative model
+      - diffusion model
+      - active learning
+      - Gaussian process
+      - data-driven
+      - foundation model
+      - large language model
+      - LLM
+      - equivariant
+      - interatomic potential
+
+  - name: 통계역학 이론
+    keywords:
+      - statistical mechanics
+      - phase transition
+      - critical exponent
+      - critical phenomena
+      - renormalization group
+      - Ising
+      - partition function
+      - nonequilibrium
+      - non-equilibrium
+      - fluctuation theorem
+      - stochastic thermodynamics
+      - entropy production
+      - mean-field
+      - spin glass
+      - Bose-Einstein condensation
+      - universality class
+      - Brownian
+
+# 이론·계산 / 실험 구분
+# 두 목록의 단어가 각각 몇 종류 나오는지 세서 많은 쪽으로 분류해요. 같으면 "이론+실험", 둘 다 없으면 미분류.
+# 위의 분야 중 하나에 들어간 논문은 이론 쪽에 1점을 더해요.
+kind:
+  theory:
+    - theory
+    - theoretical
+    - theoretically
+    - computational
+    - calculation
+    - calculate
+    - calculated
+    - simulation
+    - simulate
+    - simulated
+    - first-principles
+    - ab initio
+    - numerical
+    - analytical
+    - analytically
+    - model Hamiltonian
+    - we predict
+    - predicted
+  experiment:
+    - experiment
+    - experimental
+    - experimentally
+    - we observe
+    - observed
+    - measurement
+    - measured
+    - spectroscopy
+    - synthesis
+    - synthesized
+    - fabricated
+    - fabrication
+    - microscopy
+    - crystal structure
+    - X-ray
+    - NMR
+    - in situ
+    - operando
+    - device
+    - mice
+    - patients
+    - cells

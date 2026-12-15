@@ -1,7 +1,12 @@
 import argparse
 import html
 import json
+import os
 import re
+import shutil
+import urllib.parse
+import urllib.request
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -18,6 +23,14 @@ UA = (
 DOI_RE = re.compile(r"10\.\d{4,9}/[^\s\"<>?#]+", re.I)
 TAG_RE = re.compile(r"<[^>]+>")
 WS_RE = re.compile(r"\s+")
+NEWS_DOI_RE = re.compile(r"^10\.1038/d\d")
+VOL_ISS_RE = re.compile(r"Volume\s+(\d+),\s*Issue\s+(\w+)", re.I)
+APS_AUTHORS_RAW_RE = re.compile(r"^\s*Author\(s\):.*?(?:<br\s*/?>|</p>)", re.I | re.S)
+NATURE_PREFIX_RE = re.compile(r"^[^;]{0,80}Published online:[^;]{0,40};\s*doi:\S+\s*", re.I)
+APS_TAIL_RE = re.compile(r"\s*\[(?:Phys\.|Rev\.)[^\]]*\]\s*Published.*$", re.I)
+CITE_ONLY_RE = re.compile(
+    r"^[^.]{0,80},\s*(?:EarlyView|Ahead of Print|Accepted Article|Early Access|Volume\s+\d+[^.]*)\.?\s*$", re.I
+)
 
 
 def load_yaml(path):
@@ -30,6 +43,21 @@ def clean(text):
         return ""
     text = TAG_RE.sub(" ", text)
     return WS_RE.sub(" ", html.unescape(text)).strip()
+
+
+def tidy_abstract(text, title, authors):
+    t = NATURE_PREFIX_RE.sub("", text or "")
+    t = APS_TAIL_RE.sub("", t)
+    if t.startswith("Author(s):"):
+        last = authors[-1] if authors else ""
+        i = t.find(last) if last else -1
+        t = t[i + len(last):] if i >= 0 else t[len("Author(s):"):]
+    t = t.strip()
+    if len(t) < 200 and CITE_ONLY_RE.match(t):
+        return ""
+    if t.rstrip(". ").lower() == title.rstrip(". ").lower():
+        return ""
+    return t
 
 
 def keyword_patterns(words):
@@ -52,6 +80,21 @@ def score(paper, pats):
     return pts, hits
 
 
+def count_hits(paper, pats):
+    text = paper["title"] + " " + paper["abstract"]
+    return sum(1 for _, pat in pats if pat.search(text))
+
+
+def classify(paper, field_pats, kind_pats):
+    fields = [name for name, pats in field_pats if count_hits(paper, pats)]
+    if paper.get("doi") and NEWS_DOI_RE.match(paper["doi"]):
+        return fields, "news"
+    t = count_hits(paper, kind_pats["theory"]) + (1 if fields else 0)
+    e = count_hits(paper, kind_pats["experiment"])
+    kind = "theory" if t > e else "experiment" if e > t else "both" if t else "unknown"
+    return fields, kind
+
+
 def entry_doi(e):
     for key in ("prism_doi", "dc_identifier", "id", "link"):
         val = e.get(key) or ""
@@ -62,7 +105,7 @@ def entry_doi(e):
 
 
 def entry_date(e):
-    for key in ("published_parsed", "updated_parsed", "prism_publicationdate"):
+    for key in ("published_parsed", "updated_parsed"):
         val = e.get(key)
         if hasattr(val, "tm_year"):
             return datetime(*val[:6], tzinfo=timezone.utc).isoformat()
@@ -86,7 +129,76 @@ def entry_authors(e):
     return names
 
 
-def fetch(journal):
+def date_parts_iso(item, key, full_only=False):
+    parts = (item.get(key) or {}).get("date-parts")
+    if not parts or not parts[0] or not parts[0][0]:
+        return None
+    if full_only and len(parts[0]) < 3:
+        return None
+    y, m, d = (parts[0] + [1, 1])[:3]
+    return datetime(y, m, d, tzinfo=timezone.utc).isoformat()
+
+
+def crossref_date(item):
+    for key in ("published-online", "published-print", "published"):
+        iso = date_parts_iso(item, key)
+        if iso:
+            return iso
+    created = (item.get("created") or {}).get("date-time")
+    return created.replace("Z", "+00:00") if created else None
+
+
+def crossref_query(issn, date_filter, since):
+    params = {
+        "filter": f"{date_filter}:{since}",
+        "sort": "published",
+        "order": "desc",
+        "rows": 300,
+        "select": "DOI,title,author,abstract,published-online,published-print,published,created,type,volume,issue",
+    }
+    mailto = os.environ.get("CROSSREF_MAILTO")
+    if mailto:
+        params["mailto"] = mailto
+    url = f"https://api.crossref.org/journals/{issn}/works?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "journal-digest (GitHub Actions)"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)["message"]["items"]
+
+
+def fetch_crossref(journal, days=21):
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d")
+    items = {}
+    for f in ("from-online-pub-date", "from-print-pub-date"):
+        for it in crossref_query(journal["crossref"], f, since):
+            items[(it.get("DOI") or "").lower()] = it
+    papers = []
+    for doi, it in items.items():
+        title = clean((it.get("title") or [""])[0])
+        if not title or not doi or it.get("type") not in (None, "journal-article"):
+            continue
+        authors = [" ".join(x for x in (a.get("given"), a.get("family")) if x) or a.get("name", "")
+                   for a in it.get("author", [])]
+        authors = [a for a in authors if a]
+        papers.append({
+            "id": doi,
+            "doi": doi,
+            "title": title,
+            "link": f"https://doi.org/{doi}",
+            "authors": authors,
+            "abstract": tidy_abstract(clean(it.get("abstract")), title, authors),
+            "journal": journal["short"],
+            "group": journal["group"],
+            "published": crossref_date(it),
+            "volume": it.get("volume"),
+            "issue": it.get("issue"),
+            "issue_date": date_parts_iso(it, "published-print", full_only=True),
+        })
+    if not papers:
+        raise RuntimeError("빈 결과")
+    return papers
+
+
+def fetch_rss(journal):
     d = feedparser.parse(journal["url"], agent=UA)
     status = getattr(d, "status", 200)
     if status >= 400:
@@ -101,19 +213,52 @@ def fetch(journal):
         link = e.get("link", "")
         if not title or not link:
             continue
+        raw = e.get("summary") or e.get("description") or ""
+        vol, iss = e.get("prism_volume"), e.get("prism_number")
+        m = VOL_ISS_RE.search(clean(raw))
+        if m and not (vol and iss):
+            vol, iss = m.group(1), m.group(2)
+        authors = entry_authors(e)
         doi = entry_doi(e)
         papers.append({
             "id": doi or link,
             "doi": doi,
             "title": title,
             "link": link,
-            "authors": entry_authors(e),
-            "abstract": clean(e.get("summary") or e.get("description")),
+            "authors": authors,
+            "abstract": tidy_abstract(clean(APS_AUTHORS_RAW_RE.sub("", raw)), title, authors),
             "journal": journal["short"],
             "group": journal["group"],
             "published": entry_date(e),
+            "volume": vol,
+            "issue": iss,
+            "issue_date": None,
         })
     return papers
+
+
+def fetch(journal):
+    return fetch_crossref(journal) if journal.get("crossref") else fetch_rss(journal)
+
+
+def kst_day(iso):
+    return datetime.fromisoformat(iso).astimezone(KST).strftime("%Y-%m-%d")
+
+
+def collect_issues(papers):
+    groups = defaultdict(list)
+    for p in papers:
+        if p.get("volume") and p.get("issue"):
+            groups[(p["journal"], str(p["volume"]), str(p["issue"]))].append(p)
+    issues = []
+    for (j, v, i), ps in groups.items():
+        dates = [p["issue_date"] for p in ps if p.get("issue_date")]
+        if not dates:
+            dates = [p.get("published") or p["first_seen"] for p in ps]
+        day = Counter(kst_day(d) for d in dates).most_common(1)[0][0]
+        issues.append({"journal": j, "volume": v, "issue": i, "date": day, "count": len(ps)})
+    issues.sort(key=lambda x: x["date"], reverse=True)
+    return issues
 
 
 def main():
@@ -127,6 +272,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     journals = load_yaml(cfg / "journals.yml")["journals"]
     pats = keyword_patterns(load_yaml(cfg / "keywords.yml").get("keywords", []))
+    fcfg = load_yaml(cfg / "fields.yml") if (cfg / "fields.yml").exists() else {}
+    field_pats = [(f["name"], keyword_patterns(f.get("keywords", []))) for f in fcfg.get("fields", [])]
+    kcfg = fcfg.get("kind", {})
+    kind_pats = {k: keyword_patterns(kcfg.get(k, [])) for k in ("theory", "experiment")}
 
     store_path = out / "papers.json"
     store = {}
@@ -154,7 +303,13 @@ def main():
     for p in store.values():
         if datetime.fromisoformat(p["first_seen"]) < cutoff:
             continue
+        if not p.get("volume"):
+            m = VOL_ISS_RE.search(p.get("abstract", ""))
+            if m:
+                p["volume"], p["issue"] = m.group(1), m.group(2)
+        p["abstract"] = tidy_abstract(p.get("abstract", ""), p["title"], p.get("authors", []))
         p["score"], p["matches"] = score(p, pats)
+        p["fields"], p["kind"] = classify(p, field_pats, kind_pats)
         papers.append(p)
     papers.sort(key=lambda p: p.get("published") or p["first_seen"], reverse=True)
 
@@ -165,6 +320,8 @@ def main():
         "groups": list(dict.fromkeys(j["group"] for j in journals)),
         "journals": [{"short": j["short"], "name": j["name"], "group": j["group"]} for j in journals],
         "keywords": [w for w, _ in pats],
+        "fields": [name for name, _ in field_pats],
+        "issues": collect_issues(papers),
         "failed": failed,
         "papers": papers,
     }
@@ -173,8 +330,12 @@ def main():
     template = (ROOT / "scripts" / "template.html").read_text(encoding="utf-8")
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     (out / "index.html").write_text(template.replace("__DATA__", data), encoding="utf-8")
+    for name in ("favicon.svg", "favicon.png"):
+        src = ROOT / "scripts" / name
+        if src.exists():
+            shutil.copy(src, out / name)
     (out / ".nojekyll").touch()
-    print(f"논문 {len(papers)}편, 실패 {len(failed)}개 → {out / 'index.html'}")
+    print(f"논문 {len(papers)}편, 이슈 {len(payload['issues'])}개, 실패 {len(failed)}개 → {out / 'index.html'}")
 
 
 if __name__ == "__main__":
