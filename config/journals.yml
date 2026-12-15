@@ -1,11 +1,12 @@
 # 저널 목록
 # group: 페이지 상단 탭 이름
-# url: 저널의 RSS 주소. 저널 홈페이지의 RSS 아이콘에서 확인할 수 있어요.
-# 피드를 가져오지 못하면 페이지 맨 아래 "가져오지 못한 피드"에 표시돼요.
+# url: 저널의 RSS 주소 (저널 홈페이지의 RSS 아이콘). 빠르고 초록이 있는 경우가 많아요.
+# crossref: 저널의 ISSN. Crossref(DOI 등록 기관)에서 최근 3주 논문을 받아와요. 권·호 정보가 거의 항상 있어요.
+# 둘 다 적으면 둘 다 받아서 DOI로 합쳐요. 한쪽이 실패해도 다른 쪽으로 받아와요.
+# 둘 다 실패하면 페이지 맨 아래 "가져오지 못한 피드"에 표시돼요.
 #
-# url 대신 crossref: <ISSN> 을 쓰면 RSS 대신 Crossref(DOI 등록 기관)에서 최근 3주 논문을 받아와요.
-# ACS는 GitHub 서버의 RSS 요청을 막아서(HTTP 403) Crossref를 써요.
-# 다른 저널도 RSS가 막히면 같은 방식으로 ISSN만 넣으면 돼요.
+# ACS는 GitHub 서버의 RSS 요청을 막아서(HTTP 403) Crossref만 써요.
+# RSC는 RSS에 최근 몇 편만 들어 있어서 Crossref만 써요.
 
 journals:
   - name: J. Chem. Theory Comput.
@@ -36,23 +37,26 @@ journals:
   - name: J. Chem. Phys.
     short: JCP
     group: AIP·APS
-    # AIP 사이트 개편 때 주소가 자주 바뀌어요. 안 되면 pubs.aip.org/aip/jcp 의 RSS 아이콘 주소로 바꿔 주세요.
     url: https://pubs.aip.org/rss/site_1000003/1000004.xml
+    crossref: 0021-9606
 
   - name: Phys. Rev. Lett.
     short: PRL
     group: AIP·APS
     url: http://feeds.aps.org/rss/recent/prl.xml
+    crossref: 0031-9007
 
   - name: Phys. Rev. A
     short: PRA
     group: AIP·APS
     url: http://feeds.aps.org/rss/recent/pra.xml
+    crossref: 2469-9926
 
   - name: Phys. Rev. B
     short: PRB
     group: AIP·APS
     url: http://feeds.aps.org/rss/recent/prb.xml
+    crossref: 2469-9950
 
   - name: Chem. Sci.
     short: Chem. Sci.
@@ -68,28 +72,34 @@ journals:
     short: Angew.
     group: RSC·Wiley
     url: https://onlinelibrary.wiley.com/feed/15213773/most-recent
+    crossref: 1433-7851
 
   - name: Nature
     short: Nature
     group: Nature·Science
     url: https://www.nature.com/nature.rss
+    crossref: 0028-0836
 
   - name: Nature Chemistry
     short: Nat. Chem.
     group: Nature·Science
     url: https://www.nature.com/nchem.rss
+    crossref: 1755-4330
 
   - name: Nature Communications
     short: Nat. Commun.
     group: Nature·Science
     url: https://www.nature.com/ncomms.rss
+    crossref: 2041-1723
 
   - name: Science
     short: Science
     group: Nature·Science
     url: https://www.science.org/action/showFeed?type=etoc&feed=rss&jc=science
+    crossref: 0036-8075
 
   - name: Science Advances
     short: Sci. Adv.
     group: Nature·Science
     url: https://www.science.org/action/showFeed?type=etoc&feed=rss&jc=sciadv
+    crossref: 2375-2548
