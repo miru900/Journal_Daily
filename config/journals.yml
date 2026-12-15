@@ -57,12 +57,12 @@ journals:
   - name: Chem. Sci.
     short: Chem. Sci.
     group: RSC·Wiley
-    url: http://feeds.rsc.org/rss/sc
+    crossref: 2041-6520
 
   - name: Phys. Chem. Chem. Phys.
     short: PCCP
     group: RSC·Wiley
-    url: http://feeds.rsc.org/rss/cp
+    crossref: 1463-9076
 
   - name: Angew. Chem. Int. Ed.
     short: Angew.
