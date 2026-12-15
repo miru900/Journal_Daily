@@ -1,0 +1,35 @@
+{
+ "updated": "2026-12-15 16:08 KST",
+ "updated_iso": "2026-12-15T07:08:37.409209+00:00",
+ "groups": [
+  "ACS",
+  "AIP·APS",
+  "RSC·Wiley",
+  "Nature·Science"
+ ],
+ "journals": [],
+ "keywords": [
+  "vibronic",
+  "nonadiabatic",
+  "non-adiabatic",
+  "conical intersection",
+  "wavepacket",
+  "wave packet",
+  "MCTDH",
+  "quantum dynamics",
+  "model Hamiltonian",
+  "linear vibronic coupling",
+  "spin-phonon",
+  "spin relaxation",
+  "spin-lattice",
+  "qubit",
+  "open quantum system",
+  "HDMR",
+  "potential energy surface",
+  "quantum algorithm",
+  "quantum computing",
+  "singlet fission"
+ ],
+ "failed": [],
+ "papers": []
+}

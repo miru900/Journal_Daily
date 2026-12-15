@@ -1,0 +1,26 @@
+# 관심 키워드
+# 제목에 들어 있으면 2점, 초록에 들어 있으면 1점. 점수가 있는 논문이 "관심 논문"으로 강조돼요.
+# 띄어쓰기와 하이픈은 같은 걸로 봐요 (spin phonon = spin-phonon).
+# 대소문자는 구분하지 않아요.
+
+keywords:
+  - vibronic
+  - nonadiabatic
+  - non-adiabatic
+  - conical intersection
+  - wavepacket
+  - wave packet
+  - MCTDH
+  - quantum dynamics
+  - model Hamiltonian
+  - linear vibronic coupling
+  - spin-phonon
+  - spin relaxation
+  - spin-lattice
+  - qubit
+  - open quantum system
+  - HDMR
+  - potential energy surface
+  - quantum algorithm
+  - quantum computing
+  - singlet fission

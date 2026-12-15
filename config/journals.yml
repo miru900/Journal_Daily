@@ -1,0 +1,90 @@
+# 저널 목록
+# group: 페이지 상단 탭 이름
+# url: 저널의 RSS 주소. 저널 홈페이지의 RSS 아이콘에서 확인할 수 있어요.
+# 피드를 가져오지 못하면 페이지 맨 아래 "가져오지 못한 피드"에 표시돼요.
+#
+# ACS 주소 형식
+#   현재 이슈 목차: https://pubs.acs.org/action/showFeed?type=etoc&feed=rss&jc=<코드>
+#   ASAP(이슈 전 온라인 공개): type=axatoc 로 바꾸면 돼요.
+
+journals:
+  - name: J. Chem. Theory Comput.
+    short: JCTC
+    group: ACS
+    url: https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=jctcce
+
+  - name: J. Phys. Chem. Lett.
+    short: JPCL
+    group: ACS
+    url: https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=jpclcd
+
+  - name: J. Phys. Chem. A
+    short: JPC A
+    group: ACS
+    url: https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=jpcafh
+
+  - name: J. Phys. Chem. B
+    short: JPC B
+    group: ACS
+    url: https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=jpcbfk
+
+  - name: J. Am. Chem. Soc.
+    short: JACS
+    group: ACS
+    url: https://pubs.acs.org/action/showFeed?type=axatoc&feed=rss&jc=jacsat
+
+  - name: J. Chem. Phys.
+    short: JCP
+    group: AIP·APS
+    # AIP 사이트 개편 때 주소가 자주 바뀌어요. 안 되면 pubs.aip.org/aip/jcp 의 RSS 아이콘 주소로 바꿔 주세요.
+    url: https://pubs.aip.org/rss/site_1000003/1000004.xml
+
+  - name: Phys. Rev. Lett.
+    short: PRL
+    group: AIP·APS
+    url: http://feeds.aps.org/rss/recent/prl.xml
+
+  - name: Phys. Rev. A
+    short: PRA
+    group: AIP·APS
+    url: http://feeds.aps.org/rss/recent/pra.xml
+
+  - name: Phys. Rev. B
+    short: PRB
+    group: AIP·APS
+    url: http://feeds.aps.org/rss/recent/prb.xml
+
+  - name: Chem. Sci.
+    short: Chem. Sci.
+    group: RSC·Wiley
+    url: http://feeds.rsc.org/rss/sc
+
+  - name: Phys. Chem. Chem. Phys.
+    short: PCCP
+    group: RSC·Wiley
+    url: http://feeds.rsc.org/rss/cp
+
+  - name: Angew. Chem. Int. Ed.
+    short: Angew.
+    group: RSC·Wiley
+    url: https://onlinelibrary.wiley.com/feed/15213773/most-recent
+
+  - name: Nature
+    short: Nature
+    group: Nature·Science
+    url: https://www.nature.com/nature.rss
+
+  - name: Nature Chemistry
+    short: Nat. Chem.
+    group: Nature·Science
+    url: https://www.nature.com/nchem.rss
+
+  - name: Nature Communications
+    short: Nat. Commun.
+    group: Nature·Science
+    url: https://www.nature.com/ncomms.rss
+
+  - name: Science
+    short: Science
+    group: Nature·Science
+    url: https://www.science.org/action/showFeed?type=etoc&feed=rss&jc=science

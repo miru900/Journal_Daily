@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journal digest</title>
+<style>
+:root{
+  --bg:#f7f7f5;--surface:#ffffff;--text:#1c1c1a;--muted:#6b6b66;--faint:#9a9a94;
+  --line:rgba(0,0,0,.09);--accent:#2563c9;--accent-bg:rgba(37,99,201,.10);
+  --hot:#b5530c;--hot-bg:rgba(214,110,30,.13);--new:#0f7a4f;--new-bg:rgba(15,122,79,.12);
+  --danger:#b42318;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141414;--surface:#1d1d1c;--text:#ececea;--muted:#a3a39d;--faint:#77776f;
+  --line:rgba(255,255,255,.09);--accent:#7aa7f0;--accent-bg:rgba(122,167,240,.14);
+  --hot:#f0a35c;--hot-bg:rgba(240,163,92,.14);--new:#5fd3a0;--new-bg:rgba(95,211,160,.13);
+  --danger:#f2867d;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:28px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:22px;font-weight:600;margin:0;letter-spacing:-.01em}
+.updated{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tab{border:0;background:none;color:var(--muted);font:inherit;font-size:14px;padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-selected=true]{color:var(--text);border-bottom-color:var(--text);font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:12.5px;padding:3px 10px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent-bg);color:var(--accent);border-color:transparent}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.controls input[type=search]{flex:1 1 220px;min-width:0;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:14px}
+.controls select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:14px}
+.toggle{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer;user-select:none}
+.summary{color:var(--muted);font-size:13px;margin:6px 0 14px}
+.list{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card.hot{border-left:3px solid var(--hot)}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.jr{font-weight:600;color:var(--text)}
+.badge{font-size:11.5px;padding:1px 7px;border-radius:5px;font-weight:600}
+.badge.new{color:var(--new);background:var(--new-bg)}
+.title{font-size:15.5px;font-weight:600;line-height:1.45;color:var(--text);text-decoration:none}
+.title:hover{color:var(--accent)}
+.authors{font-size:13px;color:var(--muted);margin-top:3px}
+.kws{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.kw{font-size:12px;color:var(--hot);background:var(--hot-bg);padding:1px 8px;border-radius:5px}
+details{margin-top:6px}
+summary{font-size:12.5px;color:var(--faint);cursor:pointer}
+details p{font-size:13.5px;color:var(--muted);margin:6px 0 0}
+mark{background:var(--hot-bg);color:inherit;padding:0 1px;border-radius:2px}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+footer{margin-top:28px;font-size:12.5px;color:var(--faint)}
+footer .fail{color:var(--danger)}
+@media (max-width:560px){.wrap{padding:20px 14px 48px}h1{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Journal digest</h1>
+    <span class="updated" id="updated"></span>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <div class="chips" id="chips"></div>
+  <div class="controls">
+    <input type="search" id="q" placeholder="제목, 저자, 초록 검색">
+    <select id="period" aria-label="기간">
+      <option value="2">새로 들어온 것 (2일)</option>
+      <option value="7" selected>최근 7일</option>
+      <option value="30">최근 30일</option>
+      <option value="0">전체</option>
+    </select>
+    <select id="sort" aria-label="정렬">
+      <option value="date">최신순</option>
+      <option value="score">관심도순</option>
+    </select>
+    <label class="toggle"><input type="checkbox" id="hotOnly"> 관심 논문만</label>
+  </div>
+  <div class="summary" id="summary"></div>
+  <div class="list" id="list"></div>
+  <footer id="footer"></footer>
+</div>
+<script id="data" type="application/json">{"updated": "2026-12-15 16:08 KST", "updated_iso": "2026-12-15T07:08:37.409209+00:00", "groups": [], "journals": [], "keywords": ["vibronic", "nonadiabatic", "non-adiabatic", "conical intersection", "wavepacket", "wave packet", "MCTDH", "quantum dynamics", "model Hamiltonian", "linear vibronic coupling", "spin-phonon", "spin relaxation", "spin-lattice", "qubit", "open quantum system", "HDMR", "potential energy surface", "quantum algorithm", "quantum computing", "singlet fission"], "failed": [], "papers": []}</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try { const v = localStorage.getItem('jd:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem('jd:' + k, JSON.stringify(v)); } catch {} }
+};
+const S = {
+  group: store.get('group', '전체'),
+  off: new Set(store.get('off', [])),
+  q: '',
+  period: store.get('period', '7'),
+  sort: store.get('sort', 'date'),
+  hotOnly: store.get('hotOnly', false)
+};
+const now = new Date(D.updated_iso);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kwRe = D.keywords.length ? new RegExp('\\b(' + D.keywords.map(k => k.trim().split(/[\s-]+/).map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s-]+')).join('|') + ')s?\\b', 'gi') : null;
+const hl = s => { const e = esc(s); return kwRe ? e.replace(kwRe, '<mark>$&</mark>') : e; };
+const day = 864e5;
+const when = p => new Date(p.published || p.first_seen);
+const fmt = d => `${d.getMonth() + 1}월 ${d.getDate()}일`;
+
+function tabs(){
+  const groups = ['전체', ...D.groups];
+  $('tabs').innerHTML = groups.map(g => `<button class="tab" role="tab" aria-selected="${g === S.group}" data-g="${esc(g)}">${esc(g)}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { S.group = b.dataset.g; store.set('group', S.group); tabs(); chips(); render(); });
+}
+function chips(){
+  const js = D.journals.filter(j => S.group === '전체' || j.group === S.group);
+  $('chips').innerHTML = js.map(j => `<button class="chip" aria-pressed="${!S.off.has(j.short)}" title="${esc(j.name)}" data-j="${esc(j.short)}">${esc(j.short)}</button>`).join('');
+  $('chips').querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    const j = b.dataset.j; S.off.has(j) ? S.off.delete(j) : S.off.add(j);
+    store.set('off', [...S.off]); chips(); render();
+  });
+}
+function render(){
+  const q = S.q.trim().toLowerCase();
+  const days = +S.period;
+  let ps = D.papers.filter(p =>
+    (S.group === '전체' || p.group === S.group) &&
+    !S.off.has(p.journal) &&
+    (!S.hotOnly || p.score > 0) &&
+    (!days || now - new Date(p.first_seen) <= days * day) &&
+    (!q || (p.title + ' ' + p.authors.join(' ') + ' ' + p.abstract).toLowerCase().includes(q))
+  );
+  if (S.sort === 'score') ps.sort((a, b) => b.score - a.score || when(b) - when(a));
+  const hot = ps.filter(p => p.score > 0).length;
+  $('summary').textContent = `${ps.length}편 · 관심 논문 ${hot}편`;
+  $('list').innerHTML = ps.length ? ps.map(p => {
+    const isNew = now - new Date(p.first_seen) <= 1.5 * day;
+    const au = p.authors.length > 4 ? p.authors.slice(0, 3).join(', ') + ' 외 ' + (p.authors.length - 3) + '명' : p.authors.join(', ');
+    return `<article class="card${p.score > 0 ? ' hot' : ''}">
+      <div class="meta"><span class="jr">${esc(p.journal)}</span><span>${fmt(when(p))}</span>${isNew ? '<span class="badge new">NEW</span>' : ''}</div>
+      <a class="title" href="${esc(p.link)}" target="_blank" rel="noopener">${hl(p.title)}</a>
+      ${au ? `<div class="authors">${esc(au)}</div>` : ''}
+      ${p.matches.length ? `<div class="kws">${p.matches.map(k => `<span class="kw">${esc(k)}</span>`).join('')}</div>` : ''}
+      ${p.abstract ? `<details><summary>초록</summary><p>${hl(p.abstract)}</p></details>` : ''}
+    </article>`;
+  }).join('') : '<div class="empty">조건에 맞는 논문이 없어요.</div>';
+}
+$('updated').textContent = `업데이트 ${D.updated}`;
+$('period').value = S.period; $('sort').value = S.sort; $('hotOnly').checked = S.hotOnly;
+$('q').oninput = e => { S.q = e.target.value; render(); };
+$('period').onchange = e => { S.period = e.target.value; store.set('period', S.period); render(); };
+$('sort').onchange = e => { S.sort = e.target.value; store.set('sort', S.sort); render(); };
+$('hotOnly').onchange = e => { S.hotOnly = e.target.checked; store.set('hotOnly', S.hotOnly); render(); };
+if (!['전체', ...D.groups].includes(S.group)) S.group = '전체';
+$('footer').innerHTML = `저널 ${D.journals.length}개 · 키워드 ${D.keywords.length}개 · 최근 60일 보관` +
+  (D.failed.length ? `<br><span class="fail">가져오지 못한 피드: ${D.failed.map(f => esc(f.journal) + ' (' + esc(f.reason) + ')').join(', ')}</span>` : '');
+tabs(); chips(); render();
+</script>
+</body>
+</html>
