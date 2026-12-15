@@ -140,12 +140,19 @@ def date_parts_iso(item, key, full_only=False):
 
 
 def crossref_date(item):
-    for key in ("published-online", "published-print", "published"):
-        iso = date_parts_iso(item, key)
-        if iso:
-            return iso
     created = (item.get("created") or {}).get("date-time")
-    return created.replace("Z", "+00:00") if created else None
+    created = created.replace("Z", "+00:00") if created else None
+    candidates = (
+        date_parts_iso(item, "published-online", full_only=True),
+        created,
+        date_parts_iso(item, "published-print", full_only=True),
+        date_parts_iso(item, "published"),
+    )
+    limit = datetime.now(timezone.utc) + timedelta(days=1)
+    for iso in candidates:
+        if iso and datetime.fromisoformat(iso) <= limit:
+            return iso
+    return created
 
 
 def crossref_query(issn, date_filter, since):
@@ -288,6 +295,38 @@ def collect_issues(papers):
     return issues
 
 
+SHARDS = 64
+LITE_KEYS = ("id", "title", "link", "journal", "group", "published", "first_seen",
+             "volume", "issue", "score", "matches", "fields", "kind")
+
+
+def shard_of(s):
+    h = 0x811C9DC5
+    for ch in s:
+        h ^= ord(ch)
+        h = (h * 0x01000193) & 0xFFFFFFFF
+    return h % SHARDS
+
+
+def write_abstracts(papers, out):
+    shards = [dict() for _ in range(SHARDS)]
+    for p in papers:
+        if p["abstract"]:
+            shards[shard_of(p["id"])][p["id"]] = p["abstract"]
+    d = out / "abs"
+    d.mkdir(exist_ok=True)
+    for i, s in enumerate(shards):
+        (d / f"{i:02d}.json").write_text(json.dumps(s, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def lite(p):
+    q = {k: p.get(k) for k in LITE_KEYS}
+    q["authors"] = p.get("authors", [])[:4]
+    q["nauth"] = len(p.get("authors", []))
+    q["hasabs"] = bool(p["abstract"])
+    return q
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=str(ROOT / "config"))
@@ -326,9 +365,15 @@ def main():
             store[p["id"]] = p
 
     cutoff = now - timedelta(days=KEEP_DAYS)
+    by_short = {j["short"]: j for j in journals}
     papers = []
     for p in store.values():
         if datetime.fromisoformat(p["first_seen"]) < cutoff:
+            continue
+        j = by_short.get(p["journal"])
+        if j is None:
+            continue
+        if not j.get("url") and not p["link"].startswith("https://doi.org/"):
             continue
         if not p.get("volume"):
             m = VOL_ISS_RE.search(p.get("abstract", ""))
@@ -354,8 +399,10 @@ def main():
     }
     store_path.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
 
+    write_abstracts(papers, out)
+    page = dict(payload, papers=[lite(p) for p in papers], shards=SHARDS)
     template = (ROOT / "scripts" / "template.html").read_text(encoding="utf-8")
-    data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    data = json.dumps(page, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     (out / "index.html").write_text(template.replace("__DATA__", data), encoding="utf-8")
     for name in ("favicon.svg", "favicon.png"):
         src = ROOT / "scripts" / name

@@ -126,7 +126,7 @@ footer .fail{color:var(--danger)}
   <div class="chips" id="chips"></div>
   <div class="frow" id="frow"></div>
   <div class="controls">
-    <input type="search" id="q" placeholder="제목, 저자, 초록 검색">
+    <input type="search" id="q" placeholder="제목, 저자 검색">
     <select id="period" aria-label="기간">
       <option value="2">최근 2일</option>
       <option value="7" selected>최근 7일</option>
@@ -200,7 +200,7 @@ function pre(){
     !S.off.has(p.journal) &&
     (!S.hotOnly || p.score > 0) &&
     (S.kind === 'all' || KIND[S.kind].includes(p.kind)) &&
-    (!q || (p.title + ' ' + p.authors.join(' ') + ' ' + p.abstract).toLowerCase().includes(q))
+    (!q || (p.title + ' ' + p.authors.join(' ')).toLowerCase().includes(q))
   );
 }
 function base(){
@@ -212,15 +212,37 @@ function sorted(ps){
 }
 function card(p){
   const isNew = now - new Date(p.first_seen) <= 1.5 * DAY;
-  const au = p.authors.length > 4 ? p.authors.slice(0, 3).join(', ') + ' 외 ' + (p.authors.length - 3) + '명' : p.authors.join(', ');
+  const au = p.nauth > 4 ? p.authors.slice(0, 3).join(', ') + ' 외 ' + (p.nauth - 3) + '명' : p.authors.join(', ');
   return `<article class="card${p.score > 0 ? ' hot' : ''}">
     <div class="meta"><span class="jr">${esc(p.journal)}</span><span>${fmtKey(keyOf(p))}</span>${p.volume && p.issue ? `<span>${esc(p.volume)}(${esc(p.issue)})</span>` : ''}${isNew ? '<span class="badge new">NEW</span>' : ''}${KLABEL[p.kind] ? `<span class="badge ${p.kind}">${KLABEL[p.kind]}</span>` : ''}</div>
     <a class="title" href="${esc(p.link)}" target="_blank" rel="noopener">${hl(p.title)}</a>
     ${au ? `<div class="authors">${esc(au)}</div>` : ''}
     ${p.matches.length || p.fields.length ? `<div class="kws">${p.fields.map(f => `<span class="tag">${esc(f)}</span>`).join('')}${p.matches.map(k => `<span class="kw">${esc(k)}</span>`).join('')}</div>` : ''}
-    ${p.abstract ? `<details><summary>초록</summary><p>${hl(p.abstract)}</p></details>` : ''}
+    ${p.hasabs ? `<details data-id="${esc(p.id)}"><summary>초록</summary><p>불러오는 중…</p></details>` : ''}
   </article>`;
 }
+const shardCache = new Map();
+function shardOf(s){
+  let h = 0x811c9dc5;
+  for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h % D.shards;
+}
+function loadShard(i){
+  if (!shardCache.has(i)) {
+    const name = String(i).padStart(2, '0');
+    shardCache.set(i, fetch(`abs/${name}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .catch(e => { shardCache.delete(i); throw e; }));
+  }
+  return shardCache.get(i);
+}
+document.addEventListener('toggle', e => {
+  const d = e.target;
+  if (!(d instanceof HTMLDetailsElement) || !d.open || !d.dataset.id || d.dataset.loaded) return;
+  const p = d.querySelector('p');
+  loadShard(shardOf(d.dataset.id))
+    .then(m => { p.innerHTML = m[d.dataset.id] ? hl(m[d.dataset.id]) : '초록이 없어요.'; d.dataset.loaded = '1'; })
+    .catch(() => { p.textContent = '초록을 불러오지 못했어요. 잠시 뒤 다시 열어 보세요.'; });
+}, true);
 function tabs(){
   const groups = ['전체', ...D.groups];
   $('tabs').innerHTML = groups.map(g => `<button class="tab" role="tab" aria-selected="${g === S.group}" data-g="${esc(g)}">${esc(g)}</button>`).join('');
